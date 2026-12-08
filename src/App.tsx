@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { BrowserRouter, Route, Routes } from "react-router-dom";
 import { CartDrawer } from "./components/CartDrawer";
 import { ProductDetailPage } from "./pages/ProductDetailPage";
@@ -6,24 +6,24 @@ import { ShopPage } from "./pages/ShopPage";
 import type { CartItem, Product } from "./types/shop";
 import "./App.css";
 
-// const CART_STORAGE_KEY = "mini-shop-cart-v1";
+const CART_STORAGE_KEY = "mini-shop-cart-v1";
 
-// function loadInitialCart(): CartItem[] {
-//   try {
-//     const saved = localStorage.getItem(CART_STORAGE_KEY);
-//     return saved ? (JSON.parse(saved) as CartItem[]) : [];
-//   } catch {
-//     return [];
-//   }
-// }
+function loadInitialCart(): CartItem[] {
+  try {
+    const saved = localStorage.getItem(CART_STORAGE_KEY);
+    return saved ? (JSON.parse(saved) as CartItem[]) : [];
+  } catch {
+    return [];
+  }
+}
 
 export function App() {
-  const [cart, setCart] = useState<CartItem[]>([]);
+  const [cart, setCart] = useState<CartItem[]>(loadInitialCart);
   const [isCartOpen, setIsCartOpen] = useState(false);
 
-  // useEffect(() => {
-  //   localStorage.setItem(CART_STORAGE_KEY, JSON.stringify(cart));
-  // }, [cart]);
+  useEffect(() => {
+    localStorage.setItem(CART_STORAGE_KEY, JSON.stringify(cart));
+  }, [cart]);
 
   const handleAddToCart = (product: Product) => {
     setCart((prev) => {

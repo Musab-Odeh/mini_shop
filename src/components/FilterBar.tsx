@@ -1,4 +1,5 @@
 import type { Category } from "../types/shop";
+import { Button } from "./ui/Button";
 
 export type SortOption = "default" | "price-asc" | "price-desc" | "rating-desc";
 
@@ -24,27 +25,38 @@ export function FilterBar({
   return (
     <section className="filter-bar">
       <div className="filter-bar__top">
-        <div className="filter-bar__categories" role="tablist" aria-label="Product categories">
-          <button
-            type="button"
-            className={`filter-pill ${selectedCategory === "all" ? "filter-pill--active" : ""}`}
+        <div
+          className="filter-bar__categories"
+          role="tablist"
+          aria-label="Product categories"
+        >
+          <Button
+            variant="pill"
+            active={selectedCategory === "all"}
+            className={`filter-pill ${
+              selectedCategory === "all" ? "filter-pill--active" : ""
+            }`}
             onClick={() => onSelectCategory("all")}
           >
             All
-          </button>
+          </Button>
 
-          {categories.map((cat) => (
-            <button
-              key={cat.slug}
-              type="button"
-              className={`filter-pill ${
-                selectedCategory === cat.slug ? "filter-pill--active" : ""
-              }`}
-              onClick={() => onSelectCategory(cat.slug)}
-            >
-              {cat.name}
-            </button>
-          ))}
+          {categories.map((cat) => {
+            const isSelected = selectedCategory === cat.slug;
+            return (
+              <Button
+                key={cat.slug}
+                variant="pill"
+                active={isSelected}
+                className={`filter-pill ${
+                  isSelected ? "filter-pill--active" : ""
+                }`}
+                onClick={() => onSelectCategory(cat.slug)}
+              >
+                {cat.name}
+              </Button>
+            );
+          })}
         </div>
 
         <label className="filter-bar__sort">

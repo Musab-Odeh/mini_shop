@@ -1,4 +1,6 @@
 import { Link } from "react-router-dom";
+import { Button } from "./ui/Button";
+import { Input } from "./ui/Input";
 
 interface HeaderProps {
   showControls?: boolean;
@@ -23,25 +25,21 @@ export function Header({
 
       {showControls && (
         <>
-          <div className="shop-header__search">
-            <input
-              type="search"
-              value={searchQuery}
-              onChange={(e) => onSearchChange?.(e.target.value)}
-              placeholder="Search products..."
-              aria-label="Search products"
-              className="shop-header__search-input"
-            />
-          </div>
+          <Input
+            type="search"
+            value={searchQuery}
+            onChange={(e) => onSearchChange?.(e.target.value)}
+            onClear={onSearchChange ? () => onSearchChange("") : undefined}
+            placeholder="Search products..."
+            aria-label="Search products"
+            wrapperClassName="shop-header__search"
+            className="shop-header__search-input"
+          />
 
-          <button
-            type="button"
-            className="shop-header__cart-btn"
-            onClick={onOpenCart}
-          >
+          <Button className="shop-header__cart-btn" onClick={onOpenCart}>
             <span>Cart</span>
             <span className="shop-header__cart-badge">{cartCount}</span>
-          </button>
+          </Button>
         </>
       )}
     </header>

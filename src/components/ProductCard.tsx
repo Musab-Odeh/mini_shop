@@ -1,6 +1,7 @@
 import { Link } from "react-router-dom";
 import type { Product } from "../types/shop";
 import { formatCurrency, getPricingDetails } from "../utils/pricing";
+import { Button } from "./ui/Button";
 
 interface ProductCardProps {
   product: Product;
@@ -50,14 +51,15 @@ export function ProductCard({
           <span className="product-card__rating">★ {product.rating.toFixed(1)}</span>
         </div>
 
-        <button
-          type="button"
+        <Button
+          variant="primary"
+          fullWidth
           className="product-card__button"
           data-in-cart={quantityInCart > 0}
           onClick={() => onAddToCart(product)}
         >
           {quantityInCart > 0 ? `In cart · ${quantityInCart}` : "Add to cart"}
-        </button>
+        </Button>
       </div>
     </article>
   );

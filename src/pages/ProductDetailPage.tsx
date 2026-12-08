@@ -3,6 +3,7 @@ import { useNavigate, useParams } from "react-router-dom";
 import { getProductById } from "../api/productsApi";
 import { Header } from "../components/Header";
 import { StatusView } from "../components/StatusView";
+import { Button } from "../components/ui/Button";
 import type { Product } from "../types/shop";
 import { formatCurrency } from "../utils/pricing";
 
@@ -39,13 +40,13 @@ export function ProductDetailPage() {
       <Header showControls={false} />
 
       <div className="detail-page__nav">
-        <button
-          type="button"
+        <Button
+          variant="secondary"
           className="detail-page__back-btn"
           onClick={() => navigate(-1)}
         >
           ← Back
-        </button>
+        </Button>
       </div>
 
       {isLoading ? (

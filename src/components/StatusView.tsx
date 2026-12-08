@@ -1,3 +1,5 @@
+import { Button } from "./ui/Button";
+
 interface StatusViewProps {
   status: "loading" | "error" | "empty";
   searchQuery?: string;
@@ -31,13 +33,13 @@ export function StatusView({
           Couldn&apos;t load products. Please try again.
         </p>
         {onRetry && (
-          <button
-            type="button"
+          <Button
+            variant="primary"
             className="status-view__retry-btn"
             onClick={onRetry}
           >
             Try again
-          </button>
+          </Button>
         )}
       </div>
     );
