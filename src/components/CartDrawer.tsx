@@ -11,7 +11,7 @@ interface CartDrawerProps {
   onIncrement: (productId: number) => void;
   onDecrement: (productId: number) => void;
   onRemove: (productId: number) => void;
-  onCheckout: () => void;
+  onCheckout: (totalAmount: number) => void;
 }
 
 export function CartDrawer({
@@ -152,7 +152,7 @@ export function CartDrawer({
             <Button
               variant="primary"
               className={styles.checkoutBtn}
-              onClick={onCheckout}
+              onClick={() => onCheckout(totals.total)}
             >
               Checkout
             </Button>

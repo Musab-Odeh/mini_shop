@@ -27,7 +27,7 @@ export function getPricingDetails(
 
     return {
         hasDiscount: true,
-        discountBadge: `-%${roundedPrecent}`,
+        discountBadge: `-${roundedPrecent}%`,
         finalPrice: discounted,
         originalPrice: price,
         savingsPerUnit,

@@ -1,10 +1,11 @@
 import { useEffect, useState } from "react";
 import { BrowserRouter, Route, Routes } from "react-router-dom";
 import { CartDrawer } from "./components/CartDrawer";
+import { CheckoutModal } from "./components/CheckoutModal";
 import { ProductDetailPage } from "./pages/ProductDetailPage";
 import { ShopPage } from "./pages/ShopPage";
 import type { CartItem, Product } from "./types/shop";
-import "./styles/tokens.css"
+import "./styles/tokens.css";
 
 const CART_STORAGE_KEY = "mini-shop-cart-v1";
 
@@ -20,6 +21,8 @@ function loadInitialCart(): CartItem[] {
 export function App() {
   const [cart, setCart] = useState<CartItem[]>(loadInitialCart);
   const [isCartOpen, setIsCartOpen] = useState(false);
+  const [isCheckoutOpen, setIsCheckoutOpen] = useState(false);
+  const [checkoutTotal, setCheckoutTotal] = useState(0);
 
   useEffect(() => {
     localStorage.setItem(CART_STORAGE_KEY, JSON.stringify(cart));
@@ -63,10 +66,16 @@ export function App() {
     setCart((prev) => prev.filter((item) => item.product.id !== productId));
   };
 
-  const handleCheckout = () => {
-    alert("Order placed! Thank you for shopping with MiniShop.");
+  const handleOpenCheckout = (totalAmount: number) => {
+    setCheckoutTotal(totalAmount);
+    setIsCheckoutOpen(true);
+  };
+
+  const handleConfirmOrder = (): number => {
+    const orderNumber = Math.floor(1000 + Math.random() * 9000);
     setCart([]);
     setIsCartOpen(false);
+    return orderNumber;
   };
 
   return (
@@ -95,7 +104,14 @@ export function App() {
           onIncrement={handleIncrement}
           onDecrement={handleDecrement}
           onRemove={handleRemove}
-          onCheckout={handleCheckout}
+          onCheckout={handleOpenCheckout}
+        />
+
+        <CheckoutModal
+          isOpen={isCheckoutOpen}
+          totalAmount={checkoutTotal}
+          onClose={() => setIsCheckoutOpen(false)}
+          onConfirmOrder={handleConfirmOrder}
         />
       </div>
     </BrowserRouter>
