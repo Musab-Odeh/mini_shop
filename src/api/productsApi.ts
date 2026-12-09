@@ -1,17 +1,29 @@
-import type { Category, Product, ProductsResponse } from "../types/shop"
+import type { Category, Product, ProductsResponse } from "../types/shop";
 
 const BASE_URL = "https://dummyjson.com";
 
-async function handleResponse<T>(response:Response): Promise<T> {
-    if (!response.ok) {
-        throw new Error(`Request Failed with status: ${response.status}`);
-    }
-    return response.json() as Promise<T>
+export interface PaginationParams {
+  limit?: number;
+  skip?: number;
 }
 
-export async function getProducts(limit = 24): Promise<ProductsResponse> {
-    const response = await fetch(`${BASE_URL}/products?limit=${limit}`);
-    return handleResponse<ProductsResponse>(response);
+async function handleResponse<T>(response: Response): Promise<T> {
+  if (!response.ok) {
+    throw new Error(`Request Failed with status: ${response.status}`);
+  }
+  return response.json() as Promise<T>;
+}
+
+export async function getProducts({
+  limit = 24,
+  skip = 0,
+}: PaginationParams = {}): Promise<ProductsResponse> {
+  const params = new URLSearchParams({
+    limit: String(limit),
+    skip: String(skip),
+  });
+  const response = await fetch(`${BASE_URL}/products?${params.toString()}`);
+  return handleResponse<ProductsResponse>(response);
 }
 
 export async function getProductById(id: string | number): Promise<Product> {
@@ -19,9 +31,17 @@ export async function getProductById(id: string | number): Promise<Product> {
   return handleResponse<Product>(response);
 }
 
-export async function searchProducts(query: string): Promise<ProductsResponse> {
+export async function searchProducts(
+  query: string,
+  { limit = 24, skip = 0 }: PaginationParams = {}
+): Promise<ProductsResponse> {
   const encodedQuery = encodeURIComponent(query.trim());
-  const response = await fetch(`${BASE_URL}/products/search?q=${encodedQuery}`);
+  const params = new URLSearchParams({
+    q: encodedQuery,
+    limit: String(limit),
+    skip: String(skip),
+  });
+  const response = await fetch(`${BASE_URL}/products/search?${params.toString()}`);
   return handleResponse<ProductsResponse>(response);
 }
 
@@ -30,8 +50,17 @@ export async function getCategories(): Promise<Category[]> {
   return handleResponse<Category[]>(response);
 }
 
-export async function getProductsByCategory(categorySlug: string): Promise<ProductsResponse> {
+export async function getProductsByCategory(
+  categorySlug: string,
+  { limit = 24, skip = 0 }: PaginationParams = {}
+): Promise<ProductsResponse> {
   const encodedCategory = encodeURIComponent(categorySlug);
-  const response = await fetch(`${BASE_URL}/products/category/${encodedCategory}`);
+  const params = new URLSearchParams({
+    limit: String(limit),
+    skip: String(skip),
+  });
+  const response = await fetch(
+    `${BASE_URL}/products/category/${encodedCategory}?${params.toString()}`
+  );
   return handleResponse<ProductsResponse>(response);
 }

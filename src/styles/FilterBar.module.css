@@ -4,10 +4,9 @@
 
 .top {
   display: flex;
-  align-items: flex-start;
+  align-items: center;
   justify-content: space-between;
   gap: 16px;
-  flex-wrap: wrap;
 }
 
 .categories {
@@ -15,12 +14,11 @@
   align-items: center;
   flex-wrap: nowrap;
   gap: 10px;
-  flex: 1 1 auto;
+  flex: 1 1 0;
   min-width: 0;
-  /* Optional: cap width on desktop to frame roughly 6 pills at once */
-  max-width: 1000px;
   overflow-x: auto;
-  padding-bottom: 6px;
+  overflow-y: clip;
+  padding: 4px 4px 6px;
   scroll-behavior: smooth;
   scrollbar-width: thin;
   scrollbar-color: var(--border-light) transparent;
@@ -81,7 +79,7 @@
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  margin-bottom: 12px;
+  flex-shrink: 0;
   padding: 7px 14px;
   border-radius: 999px;
   border: 1px solid var(--border-light);
@@ -100,7 +98,22 @@
 }
 
 .count {
-  margin: 16px 0 0;
+  margin: 14px 0 0;
   font-size: 0.86rem;
   color: var(--ink-secondary);
+}
+
+@media (max-width: 768px) {
+  .top {
+    flex-wrap: wrap;
+    align-items: stretch;
+  }
+
+  .categories {
+    flex: 1 1 100%;
+  }
+
+  .sort {
+    align-self: flex-start;
+  }
 }

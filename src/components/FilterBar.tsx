@@ -10,6 +10,8 @@ interface FilterBarProps {
   onSelectCategory: (slug: string) => void;
   sortBy: SortOption;
   onSortChange: (sort: SortOption) => void;
+  currentPage: number;
+  pageSize: number;
   shownCount: number;
   totalCount: number;
 }
@@ -20,9 +22,18 @@ export function FilterBar({
   onSelectCategory,
   sortBy,
   onSortChange,
+  currentPage,
+  pageSize,
   shownCount,
   totalCount,
 }: FilterBarProps) {
+  const startItem =
+    totalCount === 0 || shownCount === 0 ? 0 : (currentPage - 1) * pageSize + 1;
+  const endItem =
+    totalCount === 0 || shownCount === 0
+      ? 0
+      : Math.min(startItem + shownCount - 1, totalCount);
+
   return (
     <section className={styles.filterBar} aria-label="Product filters">
       <div className={styles.top}>
@@ -78,7 +89,9 @@ export function FilterBar({
       </div>
 
       <p className={styles.count} aria-live="polite">
-        Showing {shownCount} of {totalCount} products
+        {totalCount === 0
+          ? "Showing 0 products"
+          : `Showing ${startItem}–${endItem} of ${totalCount} products`}
       </p>
     </section>
   );
