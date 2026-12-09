@@ -4,7 +4,7 @@ import { CartDrawer } from "./components/CartDrawer";
 import { ProductDetailPage } from "./pages/ProductDetailPage";
 import { ShopPage } from "./pages/ShopPage";
 import type { CartItem, Product } from "./types/shop";
-import "./App.css";
+import "./styles/tokens.css"
 
 const CART_STORAGE_KEY = "mini-shop-cart-v1";
 

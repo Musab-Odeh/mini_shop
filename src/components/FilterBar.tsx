@@ -1,3 +1,4 @@
+import styles from "../styles/FilterBar.module.css";
 import type { Category } from "../types/shop";
 import { Button } from "./ui/Button";
 
@@ -23,18 +24,19 @@ export function FilterBar({
   totalCount,
 }: FilterBarProps) {
   return (
-    <section className="filter-bar">
-      <div className="filter-bar__top">
+    <section className={styles.filterBar} aria-label="Product filters">
+      <div className={styles.top}>
         <div
-          className="filter-bar__categories"
-          role="tablist"
+          className={styles.categories}
+          role="group"
           aria-label="Product categories"
         >
           <Button
             variant="pill"
             active={selectedCategory === "all"}
-            className={`filter-pill ${
-              selectedCategory === "all" ? "filter-pill--active" : ""
+            aria-pressed={selectedCategory === "all"}
+            className={`${styles.pill} ${
+              selectedCategory === "all" ? styles.pillActive : ""
             }`}
             onClick={() => onSelectCategory("all")}
           >
@@ -48,8 +50,9 @@ export function FilterBar({
                 key={cat.slug}
                 variant="pill"
                 active={isSelected}
-                className={`filter-pill ${
-                  isSelected ? "filter-pill--active" : ""
+                aria-pressed={isSelected}
+                className={`${styles.pill} ${
+                  isSelected ? styles.pillActive : ""
                 }`}
                 onClick={() => onSelectCategory(cat.slug)}
               >
@@ -59,12 +62,12 @@ export function FilterBar({
           })}
         </div>
 
-        <label className="filter-bar__sort">
+        <label className={styles.sort}>
           <span>Sort:</span>
           <select
             value={sortBy}
             onChange={(e) => onSortChange(e.target.value as SortOption)}
-            className="filter-bar__select"
+            className={styles.select}
           >
             <option value="default">Featured</option>
             <option value="price-asc">Price low → high</option>
@@ -74,7 +77,7 @@ export function FilterBar({
         </label>
       </div>
 
-      <p className="filter-bar__count">
+      <p className={styles.count} aria-live="polite">
         Showing {shownCount} of {totalCount} products
       </p>
     </section>

@@ -1,6 +1,8 @@
 import { useEffect } from "react";
+import styles from "../styles/CartDrawer.module.css";
 import type { CartItem } from "../types/shop";
 import { formatCurrency, getPricingDetails } from "../utils/pricing";
+import { Button } from "./ui/Button";
 
 interface CartDrawerProps {
   isOpen: boolean;
@@ -51,26 +53,27 @@ export function CartDrawer({
   );
 
   return (
-    <aside className="cart-drawer" aria-label="Shopping cart">
-      <div className="cart-drawer__header">
+    <aside className={styles.drawer} aria-label="Shopping cart">
+      <div className={styles.header}>
         <h2>Your cart ({totalItems})</h2>
-        <button
-          type="button"
-          className="cart-drawer__close-btn"
+        <Button
+          variant="ghost"
+          className={styles.closeBtn}
           onClick={onClose}
+          aria-label="Close shopping cart"
         >
           Esc ×
-        </button>
+        </Button>
       </div>
 
       {items.length === 0 ? (
-        <div className="cart-drawer__empty">
+        <div className={styles.empty}>
           <p>Your cart is empty.</p>
           <span>Add items from the shop to get started.</span>
         </div>
       ) : (
         <>
-          <ul className="cart-drawer__list">
+          <ul className={styles.list}>
             {items.map(({ product, quantity }) => {
               const pricing = getPricingDetails(
                 product.price,
@@ -79,81 +82,82 @@ export function CartDrawer({
               const lineTotal = pricing.finalPrice * quantity;
 
               return (
-                <li key={product.id} className="cart-item">
+                <li key={product.id} className={styles.item}>
                   <img
                     src={product.thumbnail}
                     alt={product.title}
-                    className="cart-item__thumb"
+                    className={styles.thumb}
                   />
 
-                  <div className="cart-item__info">
-                    <h3 className="cart-item__title">{product.title}</h3>
-                    <p className="cart-item__unit-price">
+                  <div className={styles.info}>
+                    <h3 className={styles.itemTitle}>{product.title}</h3>
+                    <p className={styles.unitPrice}>
                       {formatCurrency(pricing.finalPrice)} each
                     </p>
 
-                    <div className="cart-item__qty-controls">
-                      <button
-                        type="button"
+                    <div className={styles.qtyControls}>
+                      <Button
+                        variant="ghost"
                         onClick={() => onDecrement(product.id)}
                         disabled={quantity <= 1}
                         aria-label={`Decrease quantity of ${product.title}`}
                       >
                         −
-                      </button>
+                      </Button>
                       <span>{quantity}</span>
-                      <button
-                        type="button"
+                      <Button
+                        variant="ghost"
                         onClick={() => onIncrement(product.id)}
                         aria-label={`Increase quantity of ${product.title}`}
                       >
                         +
-                      </button>
+                      </Button>
                     </div>
                   </div>
 
-                  <div className="cart-item__right">
+                  <div className={styles.right}>
                     <strong>{formatCurrency(lineTotal)}</strong>
-                    <button
-                      type="button"
-                      className="cart-item__remove-btn"
+                    <Button
+                      variant="ghost"
+                      className={styles.removeBtn}
                       onClick={() => onRemove(product.id)}
+                      aria-label={`Remove ${product.title} from cart`}
                     >
                       Remove
-                    </button>
+                    </Button>
                   </div>
                 </li>
               );
             })}
           </ul>
 
-          <div className="cart-drawer__footer">
-            <div className="cart-drawer__row">
+          <div className={styles.footer}>
+            <div className={styles.row}>
               <span>Subtotal</span>
               <span>{formatCurrency(totals.subtotal)}</span>
             </div>
 
             {totals.discounts > 0 && (
-              <div className="cart-drawer__row cart-drawer__row--discount">
+              <div className={`${styles.row} ${styles.rowDiscount}`}>
                 <span>Discounts</span>
                 <span>−{formatCurrency(totals.discounts)}</span>
               </div>
             )}
 
-            <div className="cart-drawer__row cart-drawer__row--total">
+            <div className={`${styles.row} ${styles.rowTotal}`}>
               <span>Total</span>
               <span>{formatCurrency(totals.total)}</span>
             </div>
 
-            <button
-              type="button"
-              className="cart-drawer__checkout-btn"
+            <Button
+              variant="primary"
+              className={styles.checkoutBtn}
               onClick={onCheckout}
             >
               Checkout
-            </button>
+            </Button>
 
-            <p className="cart-drawer__persistence-note">
+            <p className={styles.persistenceNote}>
               Cart is saved — it&apos;s still here after a refresh
             </p>
           </div>

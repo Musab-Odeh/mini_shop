@@ -4,6 +4,7 @@ import { getProductById } from "../api/productsApi";
 import { Header } from "../components/Header";
 import { StatusView } from "../components/StatusView";
 import { Button } from "../components/ui/Button";
+import styles from "../styles/ProductDetailPage.module.css";
 import type { Product } from "../types/shop";
 import { formatCurrency } from "../utils/pricing";
 
@@ -36,13 +37,13 @@ export function ProductDetailPage() {
   }, [id]);
 
   return (
-    <div className="detail-page">
+    <div className={styles.detailPage}>
       <Header showControls={false} />
 
-      <div className="detail-page__nav">
+      <div className={styles.nav}>
         <Button
           variant="secondary"
-          className="detail-page__back-btn"
+          className={styles.backBtn}
           onClick={() => navigate(-1)}
         >
           ← Back
@@ -54,46 +55,49 @@ export function ProductDetailPage() {
       ) : error || !product ? (
         <StatusView status="error" onRetry={loadProduct} />
       ) : (
-        <main className="detail-card">
-          <div className="detail-card__media">
+        <main className={styles.card}>
+          <div className={styles.media}>
             <img
               src={product.images?.[0] || product.thumbnail}
               alt={product.title}
-              className="detail-card__image"
+              className={styles.image}
             />
           </div>
 
-          <div className="detail-card__info">
-            <span className="detail-card__category">{product.category}</span>
-            <h1 className="detail-card__title">{product.title}</h1>
+          <div className={styles.info}>
+            <span className={styles.category}>{product.category}</span>
+            <h1 className={styles.title}>{product.title}</h1>
 
-            <div className="detail-card__price-row">
-              <strong className="detail-card__price">
+            <div className={styles.priceRow}>
+              <strong className={styles.price}>
                 {formatCurrency(product.price)}
               </strong>
-              <span className="detail-card__rating">
+              <span
+                className={styles.rating}
+                aria-label={`Rated ${product.rating.toFixed(1)} out of 5`}
+              >
                 ★ {product.rating.toFixed(1)}
               </span>
             </div>
 
-            <p className="detail-card__description">{product.description}</p>
+            <p className={styles.description}>{product.description}</p>
 
-            <div className="detail-card__specs">
-              <div className="spec-box">
-                <span className="spec-box__label">BRAND</span>
-                <strong className="spec-box__value">
+            <div className={styles.specs} role="region" aria-label="Product specifications">
+              <div className={styles.specBox}>
+                <span className={styles.specLabel}>BRAND</span>
+                <strong className={styles.specValue}>
                   {product.brand || "Generic"}
                 </strong>
               </div>
 
-              <div className="spec-box">
-                <span className="spec-box__label">IN STOCK</span>
-                <strong className="spec-box__value">{product.stock}</strong>
+              <div className={styles.specBox}>
+                <span className={styles.specLabel}>IN STOCK</span>
+                <strong className={styles.specValue}>{product.stock}</strong>
               </div>
 
-              <div className="spec-box">
-                <span className="spec-box__label">CATEGORY</span>
-                <strong className="spec-box__value">{product.category}</strong>
+              <div className={styles.specBox}>
+                <span className={styles.specLabel}>CATEGORY</span>
+                <strong className={styles.specValue}>{product.category}</strong>
               </div>
             </div>
           </div>

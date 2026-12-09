@@ -9,6 +9,7 @@ import { FilterBar, type SortOption } from "../components/FilterBar";
 import { Header } from "../components/Header";
 import { ProductCard } from "../components/ProductCard";
 import { StatusView } from "../components/StatusView";
+import styles from "../styles/ShopPage.module.css";
 import type { CartItem, Category, Product } from "../types/shop";
 import { getPricingDetails } from "../utils/pricing";
 
@@ -53,7 +54,7 @@ export function ShopPage({ cart, onAddToCart, onOpenCart }: ShopPageProps) {
   // Load categories once on mount
   useEffect(() => {
     getCategories()
-      .then((data) => setCategories(data.slice(0, 6)))
+      .then((data) => setCategories(data))
       .catch(() => {
         // Non-blocking: main product fetch handles primary error state
       });
@@ -111,7 +112,7 @@ export function ShopPage({ cart, onAddToCart, onOpenCart }: ShopPageProps) {
       return list.sort(
         (a, b) =>
           getPricingDetails(b.price, b.discountPercentage).finalPrice -
-          getPricingDetails(a.price, a.discountPercentage).finalPrice
+          getPricingDetails(a.price, b.discountPercentage).finalPrice
       );
     }
     if (sortBy === "rating-desc") {
@@ -124,7 +125,7 @@ export function ShopPage({ cart, onAddToCart, onOpenCart }: ShopPageProps) {
     cart.find((item) => item.product.id === productId)?.quantity ?? 0;
 
   return (
-    <div className="shop-page">
+    <div className={styles.shopPage}>
       <Header
         searchQuery={searchQuery}
         onSearchChange={setSearchQuery}
@@ -142,7 +143,7 @@ export function ShopPage({ cart, onAddToCart, onOpenCart }: ShopPageProps) {
         totalCount={totalAvailable}
       />
 
-      <main className="shop-page__content">
+      <main className={styles.content}>
         {isLoading ? (
           <StatusView status="loading" />
         ) : error ? (
@@ -154,14 +155,15 @@ export function ShopPage({ cart, onAddToCart, onOpenCart }: ShopPageProps) {
             selectedCategory={selectedCategory}
           />
         ) : (
-          <div className="product-grid">
+          <div className={styles.productGrid} role="list" aria-label="Products">
             {sortedProducts.map((product) => (
-              <ProductCard
-                key={product.id}
-                product={product}
-                quantityInCart={getQuantityInCart(product.id)}
-                onAddToCart={onAddToCart}
-              />
+              <div key={product.id} role="listitem">
+                <ProductCard
+                  product={product}
+                  quantityInCart={getQuantityInCart(product.id)}
+                  onAddToCart={onAddToCart}
+                />
+              </div>
             ))}
           </div>
         )}

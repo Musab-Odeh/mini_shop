@@ -1,4 +1,5 @@
 import { Link } from "react-router-dom";
+import styles from "../styles/Header.module.css";
 import { Button } from "./ui/Button";
 import { Input } from "./ui/Input";
 
@@ -18,8 +19,8 @@ export function Header({
   onOpenCart,
 }: HeaderProps) {
   return (
-    <header className="shop-header">
-      <Link to="/" className="shop-header__brand">
+    <header className={styles.header}>
+      <Link to="/" className={styles.brand}>
         Mini<span>Shop</span>
       </Link>
 
@@ -30,15 +31,24 @@ export function Header({
             value={searchQuery}
             onChange={(e) => onSearchChange?.(e.target.value)}
             onClear={onSearchChange ? () => onSearchChange("") : undefined}
+            clearLabel="Clear search"
             placeholder="Search products..."
             aria-label="Search products"
-            wrapperClassName="shop-header__search"
-            className="shop-header__search-input"
+            wrapperClassName={styles.search}
+            className={styles.searchInput}
           />
 
-          <Button className="shop-header__cart-btn" onClick={onOpenCart}>
+          <Button
+            className={styles.cartBtn}
+            onClick={onOpenCart}
+            aria-label={`Open shopping cart, ${cartCount} ${
+              cartCount === 1 ? "item" : "items"
+            }`}
+          >
             <span>Cart</span>
-            <span className="shop-header__cart-badge">{cartCount}</span>
+            <span className={styles.cartBadge} aria-hidden="true">
+              {cartCount}
+            </span>
           </Button>
         </>
       )}

@@ -1,3 +1,4 @@
+import styles from "../styles/StatusView.module.css";
 import { Button } from "./ui/Button";
 
 interface StatusViewProps {
@@ -15,27 +16,27 @@ export function StatusView({
 }: StatusViewProps) {
   if (status === "loading") {
     return (
-      <div className="status-view status-view--loading" role="status">
-        <div className="status-view__spinner" aria-hidden="true" />
-        <p className="status-view__title">Loading products...</p>
+      <div className={`${styles.statusView} ${styles.loading}`} role="status">
+        <div className={styles.spinner} aria-hidden="true" />
+        <p className={styles.title}>Loading products...</p>
       </div>
     );
   }
 
   if (status === "error") {
     return (
-      <div className="status-view status-view--error" role="alert">
-        <span className="status-view__icon" aria-hidden="true">
+      <div className={`${styles.statusView} ${styles.error}`} role="alert">
+        <span className={styles.icon} aria-hidden="true">
           ⚠️
         </span>
-        <h2 className="status-view__title">Something went wrong</h2>
-        <p className="status-view__description">
+        <h2 className={styles.title}>Something went wrong</h2>
+        <p className={styles.description}>
           Couldn&apos;t load products. Please try again.
         </p>
         {onRetry && (
           <Button
             variant="primary"
-            className="status-view__retry-btn"
+            className={styles.retryBtn}
             onClick={onRetry}
           >
             Try again
@@ -58,12 +59,12 @@ export function StatusView({
   }
 
   return (
-    <div className="status-view status-view--empty">
-      <span className="status-view__icon" aria-hidden="true">
+    <div className={styles.statusView} role="status">
+      <span className={styles.icon} aria-hidden="true">
         🔍
       </span>
-      <h2 className="status-view__title">No products found</h2>
-      <p className="status-view__description">{emptyMessage}</p>
+      <h2 className={styles.title}>No products found</h2>
+      <p className={styles.description}>{emptyMessage}</p>
     </div>
   );
 }
