@@ -1,6 +1,7 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import {
+  getAllMatchingSearchProducts,
   getCategories,
   getProducts,
   getProductsByCategory,
@@ -12,16 +13,106 @@ import { Pagination } from "../components/Pagination";
 import { ProductCard } from "../components/ProductCard";
 import { StatusView } from "../components/StatusView";
 import styles from "../styles/ShopPage.module.css";
-import type { CartItem, Category, Product } from "../types/shop";
+import type { CartItem, Category, Product, ProductsResponse } from "../types/shop";
 import { getPricingDetails } from "../utils/pricing";
 
 const DEFAULT_LIMIT = 24;
 const MAX_LIMIT = 100;
+const VALID_SORTS: SortOption[] = [
+  "default",
+  "price-asc",
+  "price-desc",
+  "rating-desc",
+];
 
 function parsePositiveInt(value: string | null, fallback: number): number {
   if (!value) return fallback;
   const parsed = Number.parseInt(value, 10);
   return Number.isFinite(parsed) && parsed > 0 ? parsed : fallback;
+}
+
+function parseSortOption(value: string | null): SortOption {
+  return value && VALID_SORTS.includes(value as SortOption)
+    ? (value as SortOption)
+    : "default";
+}
+
+interface ShopQueryState {
+  limit: number;
+  page: number;
+  category: string;
+  q: string;
+  sort: SortOption;
+}
+
+function buildSearchParams(
+  prev: URLSearchParams,
+  state: ShopQueryState
+): URLSearchParams {
+  const next = new URLSearchParams(prev);
+  next.set("limit", String(state.limit));
+  next.set("page", String(state.page));
+
+  if (state.category && state.category !== "all") {
+    next.set("category", state.category);
+  } else {
+    next.delete("category");
+  }
+
+  const trimmedQuery = state.q.trim();
+  if (trimmedQuery) {
+    next.set("q", trimmedQuery);
+  } else {
+    next.delete("q");
+  }
+
+  if (state.sort !== "default") {
+    next.set("sort", state.sort);
+  } else {
+    next.delete("sort");
+  }
+
+  return next;
+}
+
+async function loadShopProducts({
+  query,
+  category,
+  limit,
+  skip,
+}: {
+  query: string;
+  category: string;
+  limit: number;
+  skip: number;
+}): Promise<{ products: Product[]; total: number }> {
+  const trimmed = query.trim();
+  const isCategoryScopedSearch = Boolean(trimmed) && category !== "all";
+
+  if (isCategoryScopedSearch) {
+    const allMatches: ProductsResponse =
+      await getAllMatchingSearchProducts(trimmed);
+    const categoryMatches = allMatches.products.filter(
+      (product) => product.category === category
+    );
+    return {
+      products: categoryMatches.slice(skip, skip + limit),
+      total: categoryMatches.length,
+    };
+  }
+
+  if (trimmed) {
+    const response = await searchProducts(trimmed, { limit, skip });
+    return { products: response.products, total: response.total };
+  }
+
+  if (category !== "all") {
+    const response = await getProductsByCategory(category, { limit, skip });
+    return { products: response.products, total: response.total };
+  }
+
+  const response = await getProducts({ limit, skip });
+  return { products: response.products, total: response.total };
 }
 
 interface ShopPageProps {
@@ -32,50 +123,75 @@ interface ShopPageProps {
 
 export function ShopPage({ cart, onAddToCart, onOpenCart }: ShopPageProps) {
   const [searchParams, setSearchParams] = useSearchParams();
+  const productGridRef = useRef<HTMLDivElement>(null);
+  const pendingPageTransitionRef = useRef(false);
+  const wasLoadingRef = useRef(false);
+  const requestIdRef = useRef(0);
+
+  const rawLimitParam = searchParams.get("limit");
+  const rawPageParam = searchParams.get("page");
 
   const limit = useMemo(() => {
-    const rawLimit = parsePositiveInt(searchParams.get("limit"), DEFAULT_LIMIT);
-    return Math.min(rawLimit, MAX_LIMIT);
-  }, [searchParams]);
+    const parsed = parsePositiveInt(rawLimitParam, DEFAULT_LIMIT);
+    return Math.min(parsed, MAX_LIMIT);
+  }, [rawLimitParam]);
 
   const currentPage = useMemo(
-    () => parsePositiveInt(searchParams.get("page"), 1),
-    [searchParams]
+    () => parsePositiveInt(rawPageParam, 1),
+    [rawPageParam]
   );
+
+  const selectedCategory = searchParams.get("category") || "all";
+  const urlQuery = searchParams.get("q") ?? "";
+  const sortBy = parseSortOption(searchParams.get("sort"));
+
+  const [searchInput, setSearchInput] = useState(urlQuery);
+  const [debouncedQuery, setDebouncedQuery] = useState(urlQuery);
+  const prevDebouncedQueryRef = useRef(urlQuery);
 
   const [products, setProducts] = useState<Product[]>([]);
   const [totalAvailable, setTotalAvailable] = useState(0);
   const [categories, setCategories] = useState<Category[]>([]);
-
-  const [selectedCategory, setSelectedCategory] = useState("all");
-  const [searchQuery, setSearchQuery] = useState("");
-  const [debouncedQuery, setDebouncedQuery] = useState("");
-  const [sortBy, setSortBy] = useState<SortOption>("default");
+  const [pageAnnouncement, setPageAnnouncement] = useState("");
 
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
-  const totalCartItems = useMemo(
-    () => cart.reduce((sum, item) => sum + item.quantity, 0),
-    [cart]
-  );
+  const totalCartItems = cart.reduce((sum, item) => sum + item.quantity, 0);
 
-  // Ensure URL always reflects limit and page cleanly on initial load
+  // Keep local search input aligned when URL query changes (e.g. Back/Forward)
   useEffect(() => {
-    const hasLimit = searchParams.has("limit");
-    const hasPage = searchParams.has("page");
-    if (!hasLimit || !hasPage) {
-      setSearchParams(
-        (prev) => {
-          const next = new URLSearchParams(prev);
-          if (!next.has("limit")) next.set("limit", String(limit));
-          if (!next.has("page")) next.set("page", String(currentPage));
-          return next;
-        },
-        { replace: true }
-      );
-    }
-  }, [searchParams, setSearchParams, limit, currentPage]);
+    setSearchInput((prev) => (prev === urlQuery ? prev : urlQuery));
+  }, [urlQuery]);
+
+  // Normalize missing or invalid limit/page params directly in the URL
+  useEffect(() => {
+    const needsLimitFix = rawLimitParam !== String(limit);
+    const needsPageFix = rawPageParam !== String(currentPage);
+
+    if (!needsLimitFix && !needsPageFix) return;
+
+    setSearchParams(
+      (prev) =>
+        buildSearchParams(prev, {
+          limit,
+          page: currentPage,
+          category: selectedCategory,
+          q: urlQuery,
+          sort: sortBy,
+        }),
+      { replace: true }
+    );
+  }, [
+    rawLimitParam,
+    rawPageParam,
+    limit,
+    currentPage,
+    selectedCategory,
+    urlQuery,
+    sortBy,
+    setSearchParams,
+  ]);
 
   // Sync browser tab title like "(3) Mini Shop"
   useEffect(() => {
@@ -86,10 +202,29 @@ export function ShopPage({ cart, onAddToCart, onOpenCart }: ShopPageProps) {
   // Debounce search input by 300ms
   useEffect(() => {
     const timer = window.setTimeout(() => {
-      setDebouncedQuery(searchQuery);
+      setDebouncedQuery(searchInput);
     }, 300);
     return () => window.clearTimeout(timer);
-  }, [searchQuery]);
+  }, [searchInput]);
+
+  // Reset to page 1 and sync query in URL only once the debounced query changes
+  useEffect(() => {
+    if (prevDebouncedQueryRef.current === debouncedQuery) return;
+    prevDebouncedQueryRef.current = debouncedQuery;
+    pendingPageTransitionRef.current = false;
+
+    setSearchParams(
+      (prev) =>
+        buildSearchParams(prev, {
+          limit,
+          page: 1,
+          category: selectedCategory,
+          q: debouncedQuery,
+          sort: sortBy,
+        }),
+      { replace: true }
+    );
+  }, [debouncedQuery, limit, selectedCategory, sortBy, setSearchParams]);
 
   // Load categories once on mount
   useEffect(() => {
@@ -100,77 +235,82 @@ export function ShopPage({ cart, onAddToCart, onOpenCart }: ShopPageProps) {
       });
   }, []);
 
-  const setPageInUrl = useCallback(
-    (nextPage: number) => {
-      setSearchParams((prev) => {
-        const next = new URLSearchParams(prev);
-        next.set("limit", String(limit));
-        next.set("page", String(nextPage));
-        return next;
-      });
-    },
-    [limit, setSearchParams]
-  );
-
-  const handleSelectCategory = useCallback(
-    (categorySlug: string) => {
-      setSelectedCategory(categorySlug);
-      setPageInUrl(1);
-    },
-    [setPageInUrl]
-  );
-
-  const handleSearchChange = useCallback(
-    (value: string) => {
-      setSearchQuery(value);
-      setPageInUrl(1);
-    },
-    [setPageInUrl]
-  );
-
+  // Intentionally excludes sortBy so client-side sorting never triggers network requests
   const fetchProducts = useCallback(async () => {
+    const currentRequestId = ++requestIdRef.current;
     setIsLoading(true);
     setError(null);
 
     const skip = (currentPage - 1) * limit;
 
     try {
-      const trimmed = debouncedQuery.trim();
-      let response;
+      const result = await loadShopProducts({
+        query: debouncedQuery,
+        category: selectedCategory,
+        limit,
+        skip,
+      });
 
-      if (trimmed) {
-        response = await searchProducts(trimmed, { limit, skip });
-      } else if (selectedCategory !== "all") {
-        response = await getProductsByCategory(selectedCategory, {
-          limit,
-          skip,
-        });
-      } else {
-        response = await getProducts({ limit, skip });
+      if (currentRequestId !== requestIdRef.current) return;
+
+      const totalPages = Math.max(1, Math.ceil(result.total / limit));
+      const clampedPage =
+        result.total === 0 ? 1 : Math.min(currentPage, totalPages);
+
+      if (clampedPage !== currentPage) {
+        setSearchParams(
+          (prev) =>
+            buildSearchParams(prev, {
+              limit,
+              page: clampedPage,
+              category: selectedCategory,
+              q: debouncedQuery,
+              sort: sortBy,
+            }),
+          { replace: true }
+        );
+        return;
       }
 
-      // If searching while a category is active, filter the search results to that category
-      const filteredByCategory =
-        trimmed && selectedCategory !== "all"
-          ? response.products.filter((p) => p.category === selectedCategory)
-          : response.products;
-
-      setProducts(filteredByCategory);
-      setTotalAvailable(
-        trimmed && selectedCategory !== "all"
-          ? filteredByCategory.length
-          : response.total
-      );
+      setProducts(result.products);
+      setTotalAvailable(result.total);
     } catch (err) {
+      if (currentRequestId !== requestIdRef.current) return;
       setError(err instanceof Error ? err.message : "Failed to load products");
     } finally {
-      setIsLoading(false);
+      if (currentRequestId === requestIdRef.current) {
+        setIsLoading(false);
+      }
     }
-  }, [currentPage, debouncedQuery, limit, selectedCategory]);
+  }, [currentPage, debouncedQuery, limit, selectedCategory, sortBy, setSearchParams]);
 
   useEffect(() => {
     fetchProducts();
   }, [fetchProducts]);
+
+  // After a page change finishes loading: scroll to grid, move focus, and announce page
+  useEffect(() => {
+    const justFinishedLoading = wasLoadingRef.current && !isLoading;
+    wasLoadingRef.current = isLoading;
+
+    if (!justFinishedLoading || !pendingPageTransitionRef.current) return;
+
+    pendingPageTransitionRef.current = false;
+
+    if (products.length === 0 || !productGridRef.current) return;
+
+    const totalPages = Math.max(1, Math.ceil(totalAvailable / limit));
+    setPageAnnouncement(`Page ${currentPage} of ${totalPages} loaded.`);
+
+    productGridRef.current.scrollIntoView({
+      behavior: "auto",
+      block: "start",
+    });
+
+    requestAnimationFrame(() => {
+      productGridRef.current?.focus({ preventScroll: true });
+    });
+  }, [isLoading, products.length, currentPage, totalAvailable, limit]);
 
   const sortedProducts = useMemo(() => {
     const list = [...products];
@@ -194,14 +334,63 @@ export function ShopPage({ cart, onAddToCart, onOpenCart }: ShopPageProps) {
     return list;
   }, [products, sortBy]);
 
+  const handlePageChange = useCallback(
+    (nextPage: number) => {
+      pendingPageTransitionRef.current = true;
+      setSearchParams((prev) =>
+        buildSearchParams(prev, {
+          limit,
+          page: nextPage,
+          category: selectedCategory,
+          q: debouncedQuery,
+          sort: sortBy,
+        })
+      );
+    },
+    [limit, selectedCategory, debouncedQuery, sortBy, setSearchParams]
+  );
+
+  const handleSelectCategory = useCallback(
+    (categorySlug: string) => {
+      pendingPageTransitionRef.current = false;
+      setSearchParams((prev) =>
+        buildSearchParams(prev, {
+          limit,
+          page: 1,
+          category: categorySlug,
+          q: debouncedQuery,
+          sort: sortBy,
+        })
+      );
+    },
+    [limit, debouncedQuery, sortBy, setSearchParams]
+  );
+
+const handleSortChange = useCallback(
+  (nextSort: SortOption) => {
+    setSearchParams(
+      (prev) =>
+        buildSearchParams(prev, {
+          limit,
+          page: currentPage,
+          category: selectedCategory,
+          q: debouncedQuery,
+          sort: nextSort,
+        }),
+      { replace: true }
+    );
+  },
+  [limit, currentPage, selectedCategory, debouncedQuery, setSearchParams]
+);
+
   const getQuantityInCart = (productId: number) =>
     cart.find((item) => item.product.id === productId)?.quantity ?? 0;
 
   return (
     <div className={styles.shopPage}>
       <Header
-        searchQuery={searchQuery}
-        onSearchChange={handleSearchChange}
+        searchQuery={searchInput}
+        onSearchChange={setSearchInput}
         cartCount={totalCartItems}
         onOpenCart={onOpenCart}
       />
@@ -211,12 +400,16 @@ export function ShopPage({ cart, onAddToCart, onOpenCart }: ShopPageProps) {
         selectedCategory={selectedCategory}
         onSelectCategory={handleSelectCategory}
         sortBy={sortBy}
-        onSortChange={setSortBy}
+        onSortChange={handleSortChange}
         currentPage={currentPage}
         pageSize={limit}
         shownCount={sortedProducts.length}
         totalCount={totalAvailable}
       />
+
+      <p className="sr-only" aria-live="polite">
+        {pageAnnouncement}
+      </p>
 
       <main className={styles.content}>
         {isLoading ? (
@@ -232,6 +425,8 @@ export function ShopPage({ cart, onAddToCart, onOpenCart }: ShopPageProps) {
         ) : (
           <>
             <div
+              ref={productGridRef}
+              tabIndex={-1}
               className={styles.productGrid}
               role="list"
               aria-label="Products"
@@ -251,7 +446,7 @@ export function ShopPage({ cart, onAddToCart, onOpenCart }: ShopPageProps) {
               currentPage={currentPage}
               pageSize={limit}
               totalItems={totalAvailable}
-              onPageChange={setPageInUrl}
+              onPageChange={handlePageChange}
             />
           </>
         )}

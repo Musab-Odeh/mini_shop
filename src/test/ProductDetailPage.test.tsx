@@ -65,14 +65,44 @@ describe("ProductDetailPage", () => {
 
     expect(mockedApi.getProductById).toHaveBeenCalledWith("7");
     expect(document.title).toBe("Studio Monitor • Mini Shop");
-    expect(screen.getByText("Color-accurate 27-inch display")).toBeInTheDocument();
+    expect(
+      screen.getByText("Color-accurate 27-inch display")
+    ).toBeInTheDocument();
     expect(screen.getByText("$450.00")).toBeInTheDocument();
+    expect(
+      screen.getByLabelText("Rated 4.7 out of 5")
+    ).toBeInTheDocument();
     expect(screen.getByText("ViewMax")).toBeInTheDocument();
     expect(screen.getByText("12")).toBeInTheDocument();
     expect(screen.getAllByText("monitors")).toHaveLength(2);
 
     const image = screen.getByRole("img", { name: "Studio Monitor" });
     expect(image).toHaveAttribute("src", "https://example.com/monitor-main.png");
+  });
+
+  it("falls back to Generic brand and thumbnail when brand or images are missing", async () => {
+    mockedApi.getProductById.mockResolvedValueOnce({
+      ...sampleDetail,
+      id: 9,
+      title: "Unbranded Hub",
+      brand: "",
+      images: [],
+      thumbnail: "https://example.com/hub-thumb.png",
+    });
+
+    renderDetail("/products/9");
+
+    await waitFor(() => {
+      expect(
+        screen.getByRole("heading", { name: "Unbranded Hub" })
+      ).toBeInTheDocument();
+    });
+
+    expect(screen.getByText("Generic")).toBeInTheDocument();
+    expect(screen.getByRole("img", { name: "Unbranded Hub" })).toHaveAttribute(
+      "src",
+      "https://example.com/hub-thumb.png"
+    );
   });
 
   it("navigates back when Back button is clicked", async () => {
@@ -100,7 +130,9 @@ describe("ProductDetailPage", () => {
     renderDetail("/products/7");
 
     await waitFor(() => {
-      expect(screen.getByRole("alert")).toHaveTextContent("Something went wrong");
+      expect(screen.getByRole("alert")).toHaveTextContent(
+        "Something went wrong"
+      );
     });
 
     await user.click(screen.getByRole("button", { name: "Try again" }));

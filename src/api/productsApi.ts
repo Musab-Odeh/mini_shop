@@ -64,3 +64,13 @@ export async function getProductsByCategory(
   );
   return handleResponse<ProductsResponse>(response);
 }
+
+export async function getAllMatchingSearchProducts(
+  query: string
+): Promise<ProductsResponse> {
+  const encodedQuery = encodeURIComponent(query.trim());
+  const response = await fetch(
+    `${BASE_URL}/products/search?q=${encodedQuery}&limit=0`
+  );
+  return handleResponse<ProductsResponse>(response);
+}

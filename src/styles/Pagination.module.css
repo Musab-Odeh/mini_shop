@@ -52,6 +52,17 @@
   box-shadow: none;
 }
 
+.ellipsis {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 28px;
+  height: 38px;
+  color: var(--ink-muted);
+  font-size: 0.9rem;
+  user-select: none;
+}
+
 @media (max-width: 640px) {
   .pagination {
     margin-top: 24px;

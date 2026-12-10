@@ -43,6 +43,7 @@ describe("App integration", () => {
     vi.clearAllMocks();
     localStorage.clear();
     window.history.pushState({}, "", "/");
+    HTMLElement.prototype.scrollIntoView = vi.fn();
 
     mockedApi.getCategories.mockResolvedValue([]);
     mockedApi.getProducts.mockResolvedValue({
@@ -54,9 +55,8 @@ describe("App integration", () => {
     mockedApi.getProductById.mockResolvedValue(sampleProducts[0]);
   });
 
-  it("adds to cart, persists to localStorage, updates quantities, and checks out", async () => {
+  it("adds to cart, persists to localStorage, updates quantities, and completes checkout via modal", async () => {
     const user = userEvent.setup();
-    const alertSpy = vi.spyOn(window, "alert").mockImplementation(() => {});
 
     render(<App />);
 
@@ -65,10 +65,9 @@ describe("App integration", () => {
     });
 
     const mouseCard = screen.getByText("Wireless Mouse").closest("article")!;
-    const addBtn = within(mouseCard).getByRole("button", {
-      name: "Add to cart",
-    });
-    await user.click(addBtn);
+    await user.click(
+      within(mouseCard).getByRole("button", { name: "Add to cart" })
+    );
 
     expect(
       within(mouseCard).getByRole("button", { name: "In cart · 1" })
@@ -92,17 +91,36 @@ describe("App integration", () => {
     );
     expect(within(drawer).getByText("Your cart (2)")).toBeInTheDocument();
 
-    await user.click(within(drawer).getByRole("button", { name: "Checkout" }));
+await user.click(within(drawer).getByRole("button", { name: "Checkout" }));
 
-    expect(alertSpy).toHaveBeenCalledWith(
-      "Order placed! Thank you for shopping with MiniShop."
+    const checkoutDialog = screen.getByRole("dialog");
+    expect(checkoutDialog).toBeInTheDocument();
+
+    await user.type(
+      within(checkoutDialog).getByLabelText(/full name/i),
+      "Sara Ali"
     );
-    expect(
-      screen.queryByLabelText("Shopping cart")
-    ).not.toBeInTheDocument();
-    expect(localStorage.getItem("mini-shop-cart-v1")).toBe("[]");
+    await user.type(
+      within(checkoutDialog).getByLabelText(/email/i),
+      "sara@example.com"
+    );
+    await user.type(
+      within(checkoutDialog).getByLabelText(/address/i),
+      "123 Main St"
+    );
 
-    alertSpy.mockRestore();
+    const submitBtn = within(checkoutDialog).getByRole("button", {
+      name: /place order/i,
+    });
+    await user.click(submitBtn);
+
+    await waitFor(() => {
+      expect(localStorage.getItem("mini-shop-cart-v1")).toBe("[]");
+    });
+
+    expect(
+      screen.getByRole("button", { name: "Open shopping cart, 0 items" })
+    ).toBeInTheDocument();
   });
 
   it("hydrates cart from localStorage and recovers from invalid JSON", async () => {

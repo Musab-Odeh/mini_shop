@@ -1,4 +1,5 @@
 import styles from "../styles/Pagination.module.css";
+import { buildPaginationItems } from "../utils/pagination";
 import { Button } from "./ui/Button";
 
 interface PaginationProps {
@@ -21,12 +22,13 @@ export function Pagination({
   }
 
   const safePage = Math.min(Math.max(currentPage, 1), totalPages);
-  const pageNumbers = Array.from({ length: totalPages }, (_, i) => i + 1);
+  const items = buildPaginationItems(safePage, totalPages, 1);
 
   const goToPage = (page: number) => {
     const clamped = Math.min(Math.max(page, 1), totalPages);
-    onPageChange(clamped);
-    window.scrollTo({ top: 0, behavior: "smooth" });
+    if (clamped !== safePage) {
+      onPageChange(clamped);
+    }
   };
 
   return (
@@ -41,20 +43,32 @@ export function Pagination({
           Previous
         </Button>
 
-        {pageNumbers.map((page) => {
-          const isActive = page === safePage;
+        {items.map((item) => {
+          if (item === "ellipsis-left" || item === "ellipsis-right") {
+            return (
+              <span
+                key={item}
+                aria-hidden="true"
+                className={styles.ellipsis}
+              >
+                …
+              </span>
+            );
+          }
+
+          const isActive = item === safePage;
           return (
             <Button
-              key={page}
+              key={item}
               variant="pill"
               active={isActive}
               aria-current={isActive ? "page" : undefined}
               className={`${styles.pageBtn} ${
                 isActive ? styles.pageBtnActive : ""
               }`}
-              onClick={() => goToPage(page)}
+              onClick={() => goToPage(item)}
             >
-              {page}
+              {item}
             </Button>
           );
         })}
